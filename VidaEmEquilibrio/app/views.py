@@ -222,17 +222,13 @@ def configurar_perfil(request):
     if not nome or avatar is None:
         return Response({'error': 'Nome e avatar são obrigatórios'}, status=status.HTTP_400_BAD_REQUEST)
 
-    try:
-        avatar_num = int(avatar)
-        if avatar_num < 1 or avatar_num > 8:
-            raise ValueError()
-    except (ValueError, TypeError):
-        return Response({'error': 'Avatar deve ser um número entre 1 e 8'}, status=status.HTTP_400_BAD_REQUEST)
+    if avatar not in ('male', 'female'):
+        return Response({'error': 'Avatar deve ser male ou female'}, status=status.HTTP_400_BAD_REQUEST)
 
     user.nome = nome
     user.save()
 
-    paciente.avatar = avatar_num
+    paciente.avatar = avatar
     paciente.perfil_configurado = True
     paciente.save()
 
@@ -241,6 +237,32 @@ def configurar_perfil(request):
         'nome': user.nome,
         'avatar': paciente.avatar,
         'perfil_configurado': paciente.perfil_configurado,
+    })
+
+
+@api_view(['PATCH', 'POST'])
+@authentication_classes([])
+@permission_classes([])
+def atualizar_avatar(request):
+    user = get_user_from_token(request)
+    if not user:
+        return Response({'error': 'Não autenticado'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    try:
+        paciente = Paciente.objects.get(user=user)
+    except Paciente.DoesNotExist:
+        return Response({'error': 'Paciente não encontrado'}, status=status.HTTP_404_NOT_FOUND)
+
+    avatar = request.data.get('avatar')
+    if avatar not in ('male', 'female'):
+        return Response({'error': 'Avatar deve ser male ou female'}, status=status.HTTP_400_BAD_REQUEST)
+
+    paciente.avatar = avatar
+    paciente.save(update_fields=['avatar'])
+
+    return Response({
+        'success': 'Avatar atualizado com sucesso',
+        'avatar': paciente.avatar,
     })
 
 

@@ -44,6 +44,11 @@ class Psicologo(models.Model):
 
 
 class Paciente(models.Model):
+    AVATAR_CHOICES = [
+        ('male', 'Masculino'),
+        ('female', 'Feminino'),
+    ]
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='paciente_profile')
     psicologo_responsavel = models.ForeignKey(
         Psicologo, 
@@ -52,7 +57,7 @@ class Paciente(models.Model):
         on_delete=models.SET_NULL,
         related_name='pacientes'
     )
-    avatar = models.IntegerField(null=True, blank=True)
+    avatar = models.CharField(max_length=10, choices=AVATAR_CHOICES, default='male')
     perfil_configurado = models.BooleanField(default=False)
     
     class Meta:
